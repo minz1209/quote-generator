@@ -400,6 +400,15 @@
       </div>
     </div>
 
+    <!-- 草稿 -->
+    <div class="clients-row">
+      <select class="clients-select" id="f-saved-drafts" onchange="loadDraft()">
+        <option value="">— 載入已儲存草稿 —</option>
+      </select>
+      <button class="btn-cs btn-cs-save" onclick="saveDraft()">儲存</button>
+      <button class="btn-cs btn-cs-del" id="btn-del-draft" onclick="deleteDraft()" style="display:none">✕</button>
+    </div>
+
     <!-- 我的資訊 + Logo -->
     <div class="form-sec">
       <div class="form-sec-title" onclick="toggleSec(this)">我的資訊 <span class="sec-arrow">▾</span></div>
@@ -460,13 +469,6 @@
     <div class="form-sec">
       <div class="form-sec-title" onclick="toggleSec(this)">客戶資訊 <span class="sec-arrow">▾</span></div>
       <div class="form-sec-body">
-      <div class="clients-row">
-        <select class="clients-select" id="f-saved-clients" onchange="loadClientFromDropdown()">
-          <option value="">— 載入已儲存客戶 —</option>
-        </select>
-        <button class="btn-cs btn-cs-save" onclick="saveClient()">儲存</button>
-        <button class="btn-cs btn-cs-del" id="btn-del-client" onclick="deleteClient()" style="display:none">✕</button>
-      </div>
       <div class="field">
         <label>客戶名稱</label>
         <input type="text" id="f-client" >
@@ -657,82 +659,91 @@
 </div><!-- end .app -->
 
 <script>
-// ─── Saved clients ────────────────────────────────────────────────────────────
-const CLIENTS_KEY = 'minz-clients-v1';
+// ─── Saved drafts ─────────────────────────────────────────────────────────────
+const DRAFTS_KEY = 'quote-drafts-v1';
+const DRAFT_FIELDS = ['f-my-name','f-my-email','f-bank-info',
+  'f-code','f-date','f-proj','f-client','f-contact',
+  'f-taxid','f-phone','f-email','f-deposit','f-balance',
+  'f-coop-start','f-coop-end','f-remarks'];
 
-function getClients() {
-  try { return JSON.parse(localStorage.getItem(CLIENTS_KEY) || '[]'); } catch { return []; }
+function getDrafts() {
+  try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]'); } catch { return []; }
 }
-function putClients(clients) {
-  localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+function putDrafts(drafts) {
+  localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
 }
 
-function renderClientsDropdown() {
-  const sel = $('f-saved-clients');
-  const delBtn = $('btn-del-client');
+function renderDraftsDropdown() {
+  const sel = $('f-saved-drafts');
+  const delBtn = $('btn-del-draft');
   if (!sel) return;
   const prev = sel.value;
-  sel.innerHTML = '<option value="">— 載入已儲存客戶 —</option>';
-  getClients().forEach((c, i) => {
+  sel.innerHTML = '<option value="">— 載入已儲存草稿 —</option>';
+  getDrafts().forEach((d, i) => {
     const opt = document.createElement('option');
     opt.value = String(i);
-    opt.textContent = c.label;
+    opt.textContent = d.label;
     sel.appendChild(opt);
   });
   if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
   if (delBtn) delBtn.style.display = sel.value ? '' : 'none';
 }
 
-function loadClientFromDropdown() {
-  const sel = $('f-saved-clients');
-  const delBtn = $('btn-del-client');
+function loadDraft() {
+  const sel = $('f-saved-drafts');
+  const delBtn = $('btn-del-draft');
   if (delBtn) delBtn.style.display = sel.value ? '' : 'none';
   const idx = parseInt(sel.value);
   if (isNaN(idx)) return;
-  const c = getClients()[idx];
-  if (!c) return;
-  $('f-client').value  = c.clientName || '';
-  $('f-contact').value = c.contact    || '';
-  $('f-taxid').value   = c.taxid      || '';
-  $('f-phone').value   = c.phone      || '';
-  $('f-email').value   = c.email      || '';
+  const d = getDrafts()[idx];
+  if (!d) return;
+  DRAFT_FIELDS.forEach(id => {
+    const el = $(id);
+    if (el && id in d.fields) el.value = d.fields[id];
+  });
+  if ('f-tax' in d.fields) $('f-tax').checked = d.fields['f-tax'];
+  if (Array.isArray(d.items) && d.items.length) {
+    items = d.items.map(i => ({ ...i }));
+    nextId = Math.max(...items.map(i => i.id)) + 1;
+  }
+  renderItemsForm();
   renderPreview();
 }
 
-function saveClient() {
-  const name = $('f-client').value.trim();
-  if (!name) { alert('請先填入客戶名稱。'); return; }
-  const clients = getClients();
-  const data = {
-    label:      name,
-    clientName: $('f-client').value,
-    contact:    $('f-contact').value,
-    taxid:      $('f-taxid').value,
-    phone:      $('f-phone').value,
-    email:      $('f-email').value,
-  };
-  const idx = clients.findIndex(c => c.label === name);
-  if (idx >= 0) clients[idx] = data; else clients.push(data);
-  putClients(clients);
-  renderClientsDropdown();
-  const newIdx = getClients().findIndex(c => c.label === name);
-  const sel = $('f-saved-clients');
+function saveDraft() {
+  const client = $('f-client').value.trim();
+  const date = $('f-date').value;
+  const label = [client || '未命名', fmtDate(date) || today()].join(' · ');
+  const drafts = getDrafts();
+  const existingIdx = drafts.findIndex(d => d.label === label);
+  if (existingIdx >= 0 && !confirm(`已有「${label}」，要覆蓋嗎？`)) return;
+  const snap = { label, fields: {}, items: items.map(i => ({ ...i })) };
+  DRAFT_FIELDS.forEach(id => {
+    const el = $(id);
+    if (el) snap.fields[id] = el.value;
+  });
+  snap.fields['f-tax'] = $('f-tax').checked;
+  if (existingIdx >= 0) drafts[existingIdx] = snap; else drafts.push(snap);
+  putDrafts(drafts);
+  renderDraftsDropdown();
+  const newIdx = getDrafts().findIndex(d => d.label === label);
+  const sel = $('f-saved-drafts');
   if (sel && newIdx >= 0) {
     sel.value = String(newIdx);
-    $('btn-del-client').style.display = '';
+    $('btn-del-draft').style.display = '';
   }
 }
 
-function deleteClient() {
-  const sel = $('f-saved-clients');
+function deleteDraft() {
+  const sel = $('f-saved-drafts');
   const idx = parseInt(sel.value);
   if (isNaN(idx)) return;
-  const clients = getClients();
-  if (!confirm(`刪除「${clients[idx]?.label}」？`)) return;
-  clients.splice(idx, 1);
-  putClients(clients);
+  const drafts = getDrafts();
+  if (!confirm(`刪除「${drafts[idx]?.label}」？`)) return;
+  drafts.splice(idx, 1);
+  putDrafts(drafts);
   sel.value = '';
-  renderClientsDropdown();
+  renderDraftsDropdown();
 }
 
 // ─── Collapsible sections ────────────────────────────────────────────────────
@@ -1035,7 +1046,7 @@ function clearLogo() {
 // ─── Init ───────────────────────────────────────────────────────────────────
 $('f-date').value = today();
 $('f-remarks').value = '';
-renderClientsDropdown();
+renderDraftsDropdown();
 renderItemsForm();
 renderPreview();
 </script>
