@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>報價單產生器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'Work Sans';
+      src: url('WorkSans-VariableFont_wght.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #181818;
+      --ink-2: #555;
+      --ink-3: #999;
+      --rule: #e2e2e2;
+      --bg: #edecea;
+      --bg-card: #fff;
+      --bg-field: #fafafa;
+      --fs: 'Work Sans', 'Noto Sans TC', sans-serif;
+      --ff: 'Noto Serif TC', serif;
+    }
+
+    html, body { height: 100%; font-family: var(--fs); color: var(--ink); background: var(--bg); }
+
+    /* ─── Layout ─────────────────────────────────────────── */
+    .app { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ─── Form panel ─────────────────────────────────────── */
+    .form-panel {
+      width: 340px; min-width: 340px;
+      background: var(--bg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 20px 40px;
+      border-right: 1px solid #d8d6d3;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+
+    .form-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .form-brand svg { width: 44px; height: auto; }
+    .form-brand h1 {
+      font-family: var(--ff); font-size: 12px; font-weight: 600;
+      letter-spacing: 0.08em; color: var(--ink);
+      line-height: 1.4;
+    }
+    .form-brand span {
+      display: block; font-family: var(--fs);
+      font-size: 10px; font-weight: 300;
+      letter-spacing: 0.06em; color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .form-sec { display: flex; flex-direction: column; gap: 10px; }
+    .form-sec-title {
+      font-size: 9.5px; font-weight: 500;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink-3);
+      padding-bottom: 8px; border-bottom: 1px solid var(--rule);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field label { font-size: 10.5px; color: var(--ink-2); font-weight: 400; }
+    .field input, .field textarea, .field select {
+      font-family: var(--fs); font-size: 12px; color: var(--ink);
+      background: var(--bg-card); border: 1px solid var(--rule);
+      border-radius: 4px; padding: 7px 9px;
+      outline: none; transition: border-color .15s;
+      width: 100%; min-width: 0;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--ink); }
+    .field textarea { resize: vertical; min-height: 56px; line-height: 1.65; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Items */
+    .item-card {
+      background: var(--bg-card); border: 1px solid var(--rule);
+      border-radius: 6px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .item-card-top {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .item-num { font-size: 10px; font-weight: 500; color: var(--ink-3); }
+    .btn-del {
+      background: none; border: none; cursor: pointer;
+      color: var(--ink-3); font-size: 15px; line-height: 1;
+      padding: 1px 4px; border-radius: 3px;
+      transition: color .15s, background .15s;
+    }
+    .btn-del:hover { color: #c62828; background: #fce4e4; }
+    .item-grid-top { display: grid; grid-template-columns: 72px 1fr; gap: 6px; }
+    .item-grid-bot { display: grid; grid-template-columns: 1fr 1fr 1.2fr 1.2fr; gap: 6px; }
+
+    .btn-add-item {
+      font-family: var(--fs); font-size: 11.5px; color: var(--ink-2);
+      background: var(--bg-card); border: 1px dashed var(--rule);
+      border-radius: 4px; padding: 9px; cursor: pointer;
+      text-align: center; transition: border-color .15s, color .15s;
+    }
+    .btn-add-item:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex; align-items: center;
+      justify-content: space-between; padding: 4px 0;
+    }
+    .toggle-label { font-size: 12px; color: var(--ink-2); }
+    .toggle { position: relative; width: 36px; height: 20px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0;
+      background: var(--rule); border-radius: 20px; cursor: pointer;
+      transition: background .2s;
+    }
+    .toggle-track::after {
+      content: ''; position: absolute;
+      width: 14px; height: 14px; background: white;
+      border-radius: 50%; top: 3px; left: 3px;
+      transition: transform .2s;
+    }
+    .toggle input:checked + .toggle-track { background: var(--ink); }
+    .toggle input:checked + .toggle-track::after { transform: translateX(16px); }
+
+    /* Saved clients */
+    .clients-row { display: flex; gap: 6px; align-items: stretch; }
+    .clients-select {
+      flex: 1; font-family: var(--fs); font-size: 11px; color: var(--ink);
+      background: var(--bg-card); border: 1px solid var(--rule);
+      border-radius: 4px; padding: 6px 8px; cursor: pointer; outline: none;
+    }
+    .clients-select:focus { border-color: var(--ink); }
+    .btn-cs {
+      font-family: var(--fs); font-size: 11px;
+      border-radius: 4px; padding: 6px 10px; cursor: pointer;
+      white-space: nowrap; transition: opacity .15s, color .15s, background .15s;
+    }
+    .btn-cs-save { background: var(--ink); color: #fff; border: none; }
+    .btn-cs-save:hover { opacity: .75; }
+    .btn-cs-del { background: none; color: var(--ink-3); border: 1px solid var(--rule); }
+    .btn-cs-del:hover { color: #c62828; background: #fce4e4; border-color: #fce4e4; }
+
+    /* Buttons */
+    .btn-export {
+      font-family: var(--ff); font-size: 13px; font-weight: 600;
+      letter-spacing: 0.06em; color: #fff;
+      background: var(--ink); border: none; border-radius: 4px;
+      padding: 14px; cursor: pointer; width: 100%;
+      transition: opacity .15s;
+    }
+    .btn-export:hover { opacity: .75; }
+    .export-hint {
+      font-size: 10px; color: var(--ink-3);
+      text-align: center; line-height: 1.6;
+    }
+
+    /* ─── Preview panel ───────────────────────────────────── */
+    .preview-panel {
+      flex: 1; overflow-y: auto;
+      background: #dbd9d5;
+      display: flex; justify-content: center;
+      align-items: flex-start;
+      padding: 48px 40px;
+    }
+
+    /* ─── A4 Page ─────────────────────────────────────────── */
+    .page {
+      background: #fff;
+      width: 794px;
+      min-height: 1123px;
+      padding: 60px 68px;
+      box-shadow: 0 8px 48px rgba(0,0,0,.14);
+      font-family: var(--fs);
+      font-size: 11px;
+      line-height: 1.65;
+      color: var(--ink);
+      position: relative;
+    }
+
+    .page-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 32px;
+    }
+    .page-logo { width: 68px; }
+    .page-logo svg { width: 100%; height: auto; }
+
+    .page-title { text-align: left; }
+    .page-title-zh {
+      font-family: var(--ff); font-size: 18px; font-weight: 600;
+      letter-spacing: 0.06em; display: inline; margin-left: 10px;
+    }
+    .page-title-en {
+      font-size: 28px; font-weight: 400;
+      letter-spacing: 0.12em; display: inline;
+      color: var(--ink);
+    }
+    .page-proj-name {
+      display: block; font-size: 10.5px; color: var(--ink-2);
+      margin-top: 6px; letter-spacing: 0.03em;
+    }
+
+    .page-rule { height: 0; border-top: 1.5px solid var(--ink); margin: 22px 0; }
+    .page-rule-thin { height: 0; border-top: 1px solid var(--rule); margin: 14px 0; }
+
+    /* Info grid */
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0; border: 1px solid var(--rule);
+    }
+    .info-col {
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .info-col + .info-col { border-left: 1px solid var(--rule); }
+    .info-row {
+      display: flex; gap: 12px; align-items: baseline;
+    }
+    .i-label {
+      font-size: 9.5px; font-weight: 500; color: var(--ink-3);
+      width: 52px; flex-shrink: 0; letter-spacing: 0.03em;
+    }
+    .i-val { font-size: 10.5px; color: var(--ink); flex: 1; }
+
+    /* Table */
+    table.q-table {
+      width: 100%; border-collapse: collapse; margin: 0;
+    }
+    .q-table thead tr { background: #f5f5f5; }
+    .q-table th {
+      font-size: 9.5px; font-weight: 500; color: var(--ink-2);
+      padding: 8px 7px; letter-spacing: 0.04em;
+      border-bottom: 1.5px solid var(--ink);
+      white-space: nowrap;
+    }
+    .q-table th.center, .q-table td.center { text-align: center; }
+    .q-table th.right, .q-table td.right { text-align: right; }
+    .q-table td {
+      font-size: 10.5px; padding: 9px 7px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    .q-table td.item-name { font-weight: 500; }
+    .q-table td.item-desc { color: var(--ink-2); font-size: 9.5px; line-height: 1.7; }
+    .q-table tfoot td {
+      padding-top: 12px; border-bottom: none;
+    }
+
+    /* Footer */
+    .page-foot {
+      margin-top: 24px;
+      display: grid; grid-template-columns: 1fr 200px;
+      gap: 16px; align-items: start;
+    }
+    .bank-block { font-size: 9.5px; color: var(--ink-2); line-height: 1.9; }
+    .bank-block strong { font-size: 10px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 3px; }
+
+    .total-block { width: 100%; }
+    .total-row {
+      display: flex; justify-content: space-between;
+      align-items: center; padding: 4px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .total-row:last-child { border-bottom: none; }
+    .total-row.grand {
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 7px 0; margin-top: 2px;
+    }
+    .t-label { font-size: 9.5px; color: var(--ink-2); font-weight: 500; }
+    .t-val { font-size: 11px; font-weight: 500; }
+    .total-row.grand .t-label { font-size: 10.5px; color: var(--ink); font-weight: 700; }
+    .total-row.grand .t-val { font-size: 13px; font-weight: 700; }
+
+    /* Payment terms row */
+    .payment-grid {
+      margin-top: 14px;
+      display: grid; grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--rule);
+    }
+    .payment-cell {
+      padding: 10px 14px; border-right: 1px solid var(--rule);
+    }
+    .payment-cell:last-child { border-right: none; }
+    .p-label { font-size: 9.5px; color: var(--ink-3); margin-bottom: 3px; }
+    .p-val { font-size: 12px; font-weight: 500; }
+
+    /* Remarks */
+    .remarks { margin-top: 24px; }
+    .remarks-title {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+      color: var(--ink-2); margin-bottom: 7px;
+    }
+    .remarks ol {
+      padding-left: 17px;
+      font-size: 9px; color: var(--ink-2); line-height: 1.95;
+    }
+    .remarks ol li { margin-bottom: 1px; }
+
+    /* Signature */
+    .sig-row {
+      margin-top: 28px;
+      display: flex; justify-content: space-between;
+      align-items: flex-end;
+    }
+    .sig-date { font-size: 10.5px; color: var(--ink-2); line-height: 2; }
+    .sig-box { text-align: right; }
+    .sig-box-label { font-size: 9.5px; color: var(--ink-3); margin-bottom: 36px; }
+    .sig-line {
+      width: 160px; height: 0;
+      border-top: 1px solid var(--ink);
+      display: block; margin-left: auto;
+    }
+
+    /* ─── Collapsible sections ──────────────────────────── */
+    .form-sec-title {
+      cursor: pointer; user-select: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sec-arrow {
+      font-size: 10px; color: var(--ink-3);
+      transition: transform .2s; display: inline-block;
+    }
+    .form-sec.collapsed .sec-arrow { transform: rotate(-90deg); }
+    .form-sec-body {
+      display: flex; flex-direction: column; gap: 10px;
+      overflow: hidden;
+      transition: max-height .25s ease, opacity .2s ease;
+      max-height: 2000px; opacity: 1;
+    }
+    .form-sec.collapsed .form-sec-body { max-height: 0; opacity: 0; }
+
+    /* ─── Page break ─────────────────────────────────────── */
+    .page-num-badge {
+      position: absolute; bottom: 20px; right: 24px;
+      font-size: 9px; color: var(--ink-3);
+      font-family: var(--fs); letter-spacing: 0.05em;
+    }
+
+    /* ─── Print ───────────────────────────────────────────── */
+    @media print {
+      @page { size: A4; margin: 0; }
+
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: white !important;
+      }
+      .form-panel { display: none !important; }
+      .app {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .preview-panel {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: white !important;
+        overflow: visible !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      .page {
+        display: block !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        padding: 60px 68px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        position: relative !important;
+      }
+      .page-num-badge,
+      .page-break-line { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ════════════════════════════════════════
+       FORM PANEL
+  ════════════════════════════════════════ -->
+  <aside class="form-panel">
+
+    <div class="form-brand">
+      <div>
+        <h1>報價單產生器</h1>
+        <span>填入資料，即時預覽，輸出 PDF</span>
+      </div>
+    </div>
+
+    <!-- 我的資訊 + Logo -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">我的資訊 <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div class="field-row">
+        <div class="field">
+          <label>姓名 / 公司名稱</label>
+          <input type="text" id="f-my-name" >
+        </div>
+        <div class="field">
+          <label>電子信箱</label>
+          <input type="text" id="f-my-email" >
+        </div>
+      </div>
+      <div class="field">
+        <label>銀行 / 付款資訊</label>
+        <textarea id="f-bank-info" style="min-height:56px;" ></textarea>
+      </div>
+      <div class="field">
+        <label>Logo（PNG / JPG / SVG，建議寬度 200px 以上）</label>
+        <div id="logo-drop" style="
+          border:1px dashed var(--rule); border-radius:4px;
+          padding:12px; text-align:center; cursor:pointer;
+          font-size:11px; color:var(--ink-3);
+          transition:border-color .15s;
+        " onclick="$('f-logo').click()" ondragover="event.preventDefault()" ondrop="handleLogoDrop(event)">
+          <span id="logo-drop-label">點擊或拖曳上傳 Logo</span>
+          <img id="logo-thumb" style="display:none;max-height:40px;max-width:120px;object-fit:contain;margin-top:6px;" alt="logo preview">
+        </div>
+        <input type="file" id="f-logo" accept="image/*,.svg" style="display:none" onchange="handleLogoFile(this.files[0])">
+        <button id="btn-clear-logo" style="display:none;font-size:10px;color:var(--ink-3);background:none;border:none;cursor:pointer;margin-top:4px;text-align:left;" onclick="clearLogo()">✕ 移除 Logo</button>
+      </div>
+      </div>
+    </div>
+
+    <!-- 專案 -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">專案資訊 <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div class="field-row">
+        <div class="field">
+          <label>專案編號</label>
+          <input type="text" id="f-code" >
+        </div>
+        <div class="field">
+          <label>報價日期</label>
+          <input type="date" id="f-date">
+        </div>
+      </div>
+      <div class="field">
+        <label>專案名稱</label>
+        <input type="text" id="f-proj" >
+      </div>
+      </div>
+    </div>
+
+    <!-- 客戶 -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">客戶資訊 <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div class="clients-row">
+        <select class="clients-select" id="f-saved-clients" onchange="loadClientFromDropdown()">
+          <option value="">— 載入已儲存客戶 —</option>
+        </select>
+        <button class="btn-cs btn-cs-save" onclick="saveClient()">儲存</button>
+        <button class="btn-cs btn-cs-del" id="btn-del-client" onclick="deleteClient()" style="display:none">✕</button>
+      </div>
+      <div class="field">
+        <label>客戶名稱</label>
+        <input type="text" id="f-client" >
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>聯絡窗口</label>
+          <input type="text" id="f-contact" >
+        </div>
+        <div class="field">
+          <label>統一編號</label>
+          <input type="text" id="f-taxid" >
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>行動電話</label>
+          <input type="text" id="f-phone" >
+        </div>
+        <div class="field">
+          <label>電子信箱</label>
+          <input type="text" id="f-email" >
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <!-- 服務項目 -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">服務項目 <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div id="items-list" class="items-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button class="btn-add-item" id="btn-add">＋ 新增項目</button>
+      </div>
+    </div>
+
+    <!-- 付款 -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">付款條件 <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div class="toggle-row">
+        <span class="toggle-label">加計 10% 個人所得稅</span>
+        <label class="toggle">
+          <input type="checkbox" id="f-tax">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>定金金額（空白＝不顯示）</label>
+          <input type="number" id="f-deposit" placeholder="0" min="0">
+        </div>
+        <div class="field">
+          <label>結案尾款（空白＝自動計算）</label>
+          <input type="number" id="f-balance" placeholder="自動">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>合作開始日</label>
+          <input type="date" id="f-coop-start">
+        </div>
+        <div class="field">
+          <label>合作結束日</label>
+          <input type="date" id="f-coop-end">
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <!-- 備註 -->
+    <div class="form-sec">
+      <div class="form-sec-title" onclick="toggleSec(this)">備註（可自由編輯） <span class="sec-arrow">▾</span></div>
+      <div class="form-sec-body">
+      <div class="field">
+        <textarea id="f-remarks" style="min-height:140px; font-size:11px;"></textarea>
+      </div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn-export" onclick="window.print()">輸出 PDF</button>
+      <p class="export-hint">點擊後在印表機選「另存為 PDF」<br>或按 <kbd style="background:#eee;padding:1px 4px;border-radius:2px;font-size:9px;">⌘P</kbd></p>
+    </div>
+
+  </aside>
+
+  <!-- ════════════════════════════════════════
+       PREVIEW PANEL
+  ════════════════════════════════════════ -->
+  <main class="preview-panel">
+    <div class="page" id="quote-page">
+
+      <!-- Header -->
+      <div class="page-header">
+        <div class="page-title">
+          <span class="page-title-en">QUOTATION</span>
+          <span class="page-title-zh">報價單</span>
+          <span class="page-proj-name" id="p-proj-name"></span>
+        </div>
+        <div class="page-logo" id="p-logo-wrap" style="display:none;">
+          <img id="p-logo-img" style="max-width:80px;max-height:52px;object-fit:contain;" alt="logo">
+        </div>
+      </div>
+
+      <div class="page-rule"></div>
+
+      <!-- Info -->
+      <div class="info-grid">
+        <div class="info-col">
+          <div class="info-row"><span class="i-label">客戶名稱</span><span class="i-val" id="p-client"></span></div>
+          <div class="info-row"><span class="i-label">聯絡窗口</span><span class="i-val" id="p-contact"></span></div>
+          <div class="info-row"><span class="i-label">統一編號</span><span class="i-val" id="p-taxid"></span></div>
+          <div class="info-row"><span class="i-label">行動電話</span><span class="i-val" id="p-phone"></span></div>
+          <div class="info-row"><span class="i-label">電子信箱</span><span class="i-val" id="p-email"></span></div>
+        </div>
+        <div class="info-col">
+          <div class="info-row"><span class="i-label">報價單位</span><span class="i-val" id="p-my-name"></span></div>
+          <div class="info-row"><span class="i-label">電子信箱</span><span class="i-val" id="p-my-email"></span></div>
+          <div class="info-row"><span class="i-label">報價日期</span><span class="i-val" id="p-date"></span></div>
+        </div>
+      </div>
+
+      <div class="page-rule" style="margin-top:20px;"></div>
+
+      <!-- Items table -->
+      <table class="q-table">
+        <thead>
+          <tr>
+            <th style="width:48px">編號</th>
+            <th style="width:120px">項目</th>
+            <th>說明</th>
+            <th class="center" style="width:36px">數量</th>
+            <th class="center" style="width:36px">單位</th>
+            <th class="right" style="width:72px">單價</th>
+            <th class="right" style="width:80px">小計</th>
+          </tr>
+        </thead>
+        <tbody id="p-items"></tbody>
+      </table>
+
+      <div class="page-rule" style="margin-top:0;"></div>
+
+      <!-- Footer -->
+      <div class="page-foot">
+        <div>
+          <div class="bank-block">
+            <strong>匯款資料</strong>
+            <span id="p-bank-info" style="white-space:pre-line;"></span>
+          </div>
+        </div>
+        <div class="total-block" id="p-totals"></div>
+      </div>
+
+      <!-- Payment terms row -->
+      <div class="payment-grid" id="p-payment-row">
+        <div class="payment-cell">
+          <div class="p-label">定金</div>
+          <div class="p-val" id="p-deposit-val">—</div>
+        </div>
+        <div class="payment-cell">
+          <div class="p-label">結案尾款</div>
+          <div class="p-val" id="p-balance-val">—</div>
+        </div>
+      </div>
+
+      <!-- Remarks -->
+      <div class="remarks">
+        <div class="remarks-title">備註</div>
+        <ol id="p-remarks"></ol>
+      </div>
+
+      <!-- Signature -->
+      <div class="sig-row">
+        <div class="sig-date">
+          簽訂日期：&nbsp;&nbsp;&nbsp;&nbsp;年&nbsp;&nbsp;&nbsp;&nbsp;月&nbsp;&nbsp;&nbsp;&nbsp;日
+        </div>
+        <div class="sig-box">
+          <div class="sig-box-label">顧客簽名蓋章</div>
+          <span class="sig-line"></span>
+        </div>
+      </div>
+
+    </div><!-- end .page -->
+  </main>
+
+</div><!-- end .app -->
+
+<script>
+// ─── Saved clients ────────────────────────────────────────────────────────────
+const CLIENTS_KEY = 'minz-clients-v1';
+
+function getClients() {
+  try { return JSON.parse(localStorage.getItem(CLIENTS_KEY) || '[]'); } catch { return []; }
+}
+function putClients(clients) {
+  localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+}
+
+function renderClientsDropdown() {
+  const sel = $('f-saved-clients');
+  const delBtn = $('btn-del-client');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— 載入已儲存客戶 —</option>';
+  getClients().forEach((c, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = c.label;
+    sel.appendChild(opt);
+  });
+  if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+  if (delBtn) delBtn.style.display = sel.value ? '' : 'none';
+}
+
+function loadClientFromDropdown() {
+  const sel = $('f-saved-clients');
+  const delBtn = $('btn-del-client');
+  if (delBtn) delBtn.style.display = sel.value ? '' : 'none';
+  const idx = parseInt(sel.value);
+  if (isNaN(idx)) return;
+  const c = getClients()[idx];
+  if (!c) return;
+  $('f-client').value  = c.clientName || '';
+  $('f-contact').value = c.contact    || '';
+  $('f-taxid').value   = c.taxid      || '';
+  $('f-phone').value   = c.phone      || '';
+  $('f-email').value   = c.email      || '';
+  renderPreview();
+}
+
+function saveClient() {
+  const name = $('f-client').value.trim();
+  if (!name) { alert('請先填入客戶名稱。'); return; }
+  const clients = getClients();
+  const data = {
+    label:      name,
+    clientName: $('f-client').value,
+    contact:    $('f-contact').value,
+    taxid:      $('f-taxid').value,
+    phone:      $('f-phone').value,
+    email:      $('f-email').value,
+  };
+  const idx = clients.findIndex(c => c.label === name);
+  if (idx >= 0) clients[idx] = data; else clients.push(data);
+  putClients(clients);
+  renderClientsDropdown();
+  const newIdx = getClients().findIndex(c => c.label === name);
+  const sel = $('f-saved-clients');
+  if (sel && newIdx >= 0) {
+    sel.value = String(newIdx);
+    $('btn-del-client').style.display = '';
+  }
+}
+
+function deleteClient() {
+  const sel = $('f-saved-clients');
+  const idx = parseInt(sel.value);
+  if (isNaN(idx)) return;
+  const clients = getClients();
+  if (!confirm(`刪除「${clients[idx]?.label}」？`)) return;
+  clients.splice(idx, 1);
+  putClients(clients);
+  sel.value = '';
+  renderClientsDropdown();
+}
+
+// ─── Collapsible sections ────────────────────────────────────────────────────
+function toggleSec(titleEl) {
+  titleEl.closest('.form-sec').classList.toggle('collapsed');
+}
+
+// ─── Page break calculator ────────────────────────────────────────────────────
+const A4_H = 1123;
+
+function updatePageBreaks() {
+  const page = document.getElementById('quote-page');
+  if (!page) return;
+  page.style.minHeight = '';
+  const contentH = page.scrollHeight;
+  const pages = Math.max(1, Math.ceil(contentH / A4_H));
+  page.style.minHeight = (pages * A4_H) + 'px';
+  page.querySelectorAll('.page-break-line').forEach(el => el.remove());
+  for (let p = 1; p < pages; p++) {
+    const line = document.createElement('div');
+    line.className = 'page-break-line';
+    line.style.cssText = 'position:absolute;left:0;right:0;top:' + (p * A4_H) + 'px;border-top:2px dashed #ccc;z-index:10;pointer-events:none;';
+    const lbl = document.createElement('span');
+    lbl.style.cssText = 'position:absolute;right:8px;top:-16px;font-size:9px;color:#bbb;font-family:var(--fs);background:white;padding:0 3px;';
+    lbl.textContent = (p + 1) + ' / ' + pages;
+    line.appendChild(lbl);
+    page.appendChild(line);
+  }
+}
+
+// ─── State ─────────────────────────────────────────────────────────────────
+const DEFAULT_REMARKS = [
+  "本報價單經客戶簽名確認、定金支付後，視同合約成立生效。",
+  "本報價單內容確認無誤後，煩請簽名回傳至 minzhuang.studio@gmail.com。",
+  "本報價單於報價日期 7 天內有效。若未經客戶簽名確認、定金匯款，則視為無效。",
+  "驗收確認無誤便結案，費用將於結案後以勞報單形式請款。",
+  "設計開始階段，因任何因素取消本專案即視為違約，不會退回任何已支付費用。",
+  "修改需求請將項目與敘述條列統整，回傳至 Mail，視為一次正式修改。",
+  "合作版權範圍為網路、實體，合作版權使用地區不限。",
+  "合作期間為 {{COOP_PERIOD}}。",
+  "修改與完稿說明：大修改（算入次數）：包含主視覺構圖重組、風格翻新、核心元素更換等重大變更。總修改次數以 3 次為限，超過 3 次後之修改，每次酌收總費用 10%。微調（不計次數）：為提供合作彈性，凡屬「幅度 30% 以下」之微調不計入修改次數。定義包含：1. 顏色調整—局部色彩深淺或色偏修正。2. 資訊校對—針對活動文字內容、日期、排版誤植之修正。3. 元素位移—在不改變整體視覺結構下之文字或圖案位置微調。判定基準：修改幅度由設計師依據專業判斷，若需求涉及結構性變動，將事先告知並計入次數。",
+  "繳交文件為 .ai、.png"
+];
+
+let items = [
+  { id: 1, code: '1-1', name: '', spec: '', qty: 1, unit: '式', price: 0 }
+];
+let nextId = 2;
+
+// ─── Utils ─────────────────────────────────────────────────────────────────
+const fmt = n => Number(n || 0).toLocaleString('zh-TW');
+const $ = id => document.getElementById(id);
+
+function today() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${y}/${m}/${d}`;
+}
+
+// ─── Render items form ──────────────────────────────────────────────────────
+function renderItemsForm() {
+  const list = $('items-list');
+  list.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'item-card';
+    div.innerHTML = `
+      <div class="item-card-top">
+        <span class="item-num">項目 ${i + 1}</span>
+        <button class="btn-del" onclick="removeItem(${item.id})" title="刪除">×</button>
+      </div>
+      <div class="item-grid-top">
+        <div class="field">
+          <label>編號</label>
+          <input type="text" value="${item.code}" 
+            oninput="updateItem(${item.id},'code',this.value)">
+        </div>
+        <div class="field">
+          <label>項目名稱</label>
+          <input type="text" value="${item.name}" 
+            oninput="updateItem(${item.id},'name',this.value)">
+        </div>
+      </div>
+      <div class="field">
+        <label>說明</label>
+        <textarea rows="2" 
+          oninput="updateItem(${item.id},'spec',this.value)"
+          style="min-height:40px;">${escHtmlForm(item.spec)}</textarea>
+      </div>
+      <div class="item-grid-bot">
+        <div class="field">
+          <label>數量</label>
+          <input type="number" value="${item.qty}" min="1"
+            oninput="updateItem(${item.id},'qty',this.value)">
+        </div>
+        <div class="field">
+          <label>單位</label>
+          <input type="text" value="${item.unit}" 
+            oninput="updateItem(${item.id},'unit',this.value)">
+        </div>
+        <div class="field">
+          <label>單價</label>
+          <input type="number" value="${item.price}" min="0" placeholder="0"
+            oninput="updateItem(${item.id},'price',this.value)">
+        </div>
+        <div class="field">
+          <label>小計</label>
+          <input type="text" id="subtotal-${item.id}" value="${fmt(item.qty * item.price)}" readonly
+            style="background:#f5f5f5;color:#888;">
+        </div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function updateItem(id, key, val) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item[key] = (key === 'qty' || key === 'price') ? parseFloat(val) || 0 : val;
+  const subtotalEl = document.getElementById('subtotal-' + id);
+  if (subtotalEl) subtotalEl.value = fmt(item.qty * item.price);
+  renderPreview();
+}
+
+function removeItem(id) {
+  if (items.length === 1) return;
+  items = items.filter(i => i.id !== id);
+  renderPreview();
+  renderItemsForm();
+}
+
+$('btn-add').addEventListener('click', () => {
+  const last = items[items.length - 1];
+  const lastBase = last ? (last.code.match(/^(\d+)-/) || ['','1'])[1] : '1';
+  const lastSub = last ? parseInt(last.code.split('-')[1] || 1) : 0;
+  items.push({ id: nextId++, code: `${lastBase}-${lastSub + 1}`, name: '', spec: '', qty: 1, unit: '式', price: 0 });
+  renderPreview();
+  renderItemsForm();
+});
+
+// ─── Render preview ─────────────────────────────────────────────────────────
+function renderPreview() {
+  const code   = $('f-code').value;
+  const date   = $('f-date').value;
+  const proj   = $('f-proj').value;
+  const client = $('f-client').value;
+  const contact= $('f-contact').value;
+  const taxid  = $('f-taxid').value;
+  const phone  = $('f-phone').value;
+  const email  = $('f-email').value;
+  const taxOn  = $('f-tax').checked;
+  const deposit= parseFloat($('f-deposit').value) || 0;
+  const balanceOverride = $('f-balance').value;
+  const coopStart = $('f-coop-start').value;
+  const coopEnd   = $('f-coop-end').value;
+  const remarksRaw = $('f-remarks').value;
+  const myName   = $('f-my-name').value;
+  const myEmail  = $('f-my-email').value;
+  const bankInfo = $('f-bank-info').value;
+
+  // header
+  $('p-proj-name').textContent = [code, proj].filter(Boolean).join(' · ');
+  $('p-client').textContent  = client  || '—';
+  $('p-contact').textContent = contact || '—';
+  $('p-taxid').textContent   = taxid   || '—';
+  $('p-phone').textContent   = phone   || '—';
+  $('p-email').textContent   = email   || '—';
+  $('p-date').textContent    = fmtDate(date) || '—';
+  $('p-my-name').textContent  = myName  || '—';
+  $('p-my-email').textContent = myEmail || '—';
+  $('p-bank-info').textContent = bankInfo || '—';
+
+  // items table
+  const tbody = $('p-items');
+  tbody.innerHTML = '';
+  let subtotal = 0;
+  items.forEach(item => {
+    const line = (item.qty || 0) * (item.price || 0);
+    subtotal += line;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escHtml(item.code)}</td>
+      <td class="item-name">${escHtml(item.name)}</td>
+      <td class="item-desc">${escHtml(item.spec)}</td>
+      <td class="center">${item.qty}</td>
+      <td class="center">${escHtml(item.unit)}</td>
+      <td class="right">${fmt(item.price)}</td>
+      <td class="right">${fmt(line)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // totals
+  const tax = taxOn ? Math.round(subtotal * 0.1) : 0;
+  const total = subtotal + tax;
+  const bal = balanceOverride !== '' ? parseFloat(balanceOverride) : (deposit > 0 ? total - deposit : total);
+
+  let totalsHtml = `
+    <div class="total-row">
+      <span class="t-label">總計</span>
+      <span class="t-val">NT$ ${fmt(subtotal)}</span>
+    </div>
+    <div class="total-row">
+      <span class="t-label">10% 個人所得稅</span>
+      <span class="t-val">${taxOn ? `+ NT$ ${fmt(tax)}` : '—'}</span>
+    </div>
+    <div class="total-row grand">
+      <span class="t-label">總金額</span>
+      <span class="t-val">NT$ ${fmt(total)}</span>
+    </div>
+  `;
+  $('p-totals').innerHTML = totalsHtml;
+
+  // payment row
+  $('p-deposit-val').textContent  = deposit > 0 ? `NT$ ${fmt(deposit)}` : '—';
+  $('p-balance-val').textContent  = `NT$ ${fmt(bal)}`;
+
+  // remarks
+  const coopStr = (coopStart && coopEnd)
+    ? `${fmtDate(coopStart)}–${fmtDate(coopEnd)}`
+    : '（請填入合作期間）';
+
+  let remarksLines;
+  if (remarksRaw.trim()) {
+    remarksLines = remarksRaw.split('\n').filter(l => l.trim());
+  } else {
+    remarksLines = DEFAULT_REMARKS.map(r => r.replace('{{COOP_PERIOD}}', coopStr));
+  }
+
+  const ol = $('p-remarks');
+  ol.innerHTML = '';
+  remarksLines.forEach(line => {
+    const li = document.createElement('li');
+    li.textContent = line;
+    ol.appendChild(li);
+  });
+
+  requestAnimationFrame(updatePageBreaks);
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escHtmlForm(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Wire all inputs ────────────────────────────────────────────────────────
+const liveInputs = ['f-code','f-date','f-proj','f-client','f-contact',
+  'f-taxid','f-phone','f-email','f-tax','f-deposit','f-balance',
+  'f-coop-start','f-coop-end','f-remarks',
+  'f-my-name','f-my-email','f-bank-info'];
+
+liveInputs.forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', renderPreview);
+  el.addEventListener('change', renderPreview);
+});
+
+// ─── Logo upload ────────────────────────────────────────────────────────────
+function handleLogoFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => setLogo(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+function handleLogoDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.match(/image/)) handleLogoFile(file);
+}
+
+function setLogo(src) {
+  $('p-logo-img').src = src;
+  $('p-logo-wrap').style.display = '';
+  $('logo-thumb').src = src;
+  $('logo-thumb').style.display = 'block';
+  $('logo-drop-label').style.display = 'none';
+  $('btn-clear-logo').style.display = 'block';
+}
+
+function clearLogo() {
+  $('p-logo-img').src = '';
+  $('p-logo-wrap').style.display = 'none';
+  $('logo-thumb').style.display = 'none';
+  $('logo-thumb').src = '';
+  $('logo-drop-label').style.display = '';
+  $('btn-clear-logo').style.display = 'none';
+  $('f-logo').value = '';
+}
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+$('f-date').value = today();
+$('f-remarks').value = '';
+renderClientsDropdown();
+renderItemsForm();
+renderPreview();
+</script>
+</body>
+</html>
